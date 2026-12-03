@@ -194,6 +194,11 @@ th{color:var(--mute);font-weight:500;border-top:0}td:first-child,th:first-child{
 td.st{color:var(--mute)}td.st.on{color:var(--uv);font-weight:500}
 footer{font-size:13px;color:var(--mute);margin-top:16px;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
 footer a{color:inherit}
+.startbar{margin-top:16px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 18px;padding:18px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.startbar button{font:600 17px/1 "IBM Plex Sans KR",system-ui,sans-serif;padding:14px 28px;border-radius:999px;border:0;background:var(--ok);color:var(--panel);cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+.startbar button:hover{filter:brightness(1.08)}
+.startbar button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.startbar small{color:var(--mute);font-size:14px}
 #err{display:none;padding:14px 16px;margin-bottom:14px;border:1px solid var(--dang);border-radius:10px;color:var(--dang)}
 
 @media(max-width:1000px){.gauges,.evlist{grid-template-columns:repeat(2,minmax(0,1fr))}.mid,.bottom{grid-template-columns:minmax(0,1fr)}.ann{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -350,6 +355,7 @@ footer a{color:inherit}
   </div>
 </section>
 <footer><span>과거 런 기록을 런 시작 시각부터 흐른 시간에 맞춰 실시간처럼 보여 줍니다. 아직 오지 않은 시간의 값과 피크, 경보는 보이지 않습니다.</span><a href="admin.html">관리자</a></footer>
+<div class="startbar"><button id="startRun" title="지금 시각을 런 시작으로 정하고, 기록이 끝나면 처음부터 계속 반복합니다">▶ 지금부터 시작 (반복)</button><small id="startInfo" aria-live="polite"></small></div>
 </div>
 
 <script src="common.js"></script>
@@ -900,7 +906,9 @@ function tick() {
 // ?t=초 : 그 런 시각에 화면을 고정한다 (점검용).
 const FREEZE = (q => q !== null && isFinite(+q) ? +q : null)(new URLSearchParams(location.search).get('t'));
 // 1초마다, 매 초 경계에 맞춰 갱신한다.
-function restartClock() { clearTimeout(clk); const loop = () => { tick(); clk = setTimeout(loop, 1000 - Date.now() % 1000 + 5); }; loop(); }
+function startInfo() { const e = $('startInfo'); if (e) e.textContent = `런 시작 ${FP.fmtDate(FP.runStart(S))}, ${S.speed || 1}배속, ${S.loop !== false ? '끝나면 처음부터 반복' : '반복 안 함'}`; }
+$('startRun').onclick = () => { const s = FP.settings(); s.start = Date.now(); s.loop = true; FP.saveSettings(s); S = FP.settings(); restartClock(); };
+function restartClock() { startInfo(); clearTimeout(clk); const loop = () => { tick(); clk = setTimeout(loop, 1000 - Date.now() % 1000 + 5); }; loop(); }
 
 /* 플립 시계: 바뀐 숫자만 위 반쪽이 접히고 아래 반쪽이 펼쳐진다. */
 const half = (cls, d) => `<span class="h ${cls}"><span>${d}</span></span>`;

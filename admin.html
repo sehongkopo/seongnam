@@ -87,7 +87,7 @@ label.inline{display:inline-flex;align-items:center;gap:8px;font-size:15px}
     <label>재생 배속<br><select id="speed"><option value="1">1배 (실시간)</option><option value="10">10배</option><option value="60">60배</option><option value="600">600배</option></select></label>
   </div>
   <div class="row" style="margin-top:12px">
-    <button id="now">지금부터 시작</button>
+    <button id="now" title="지금 시각을 시작으로 저장하고 끝나면 처음부터 계속 반복합니다">▶ 지금부터 시작 (반복)</button>
     <button id="midnight">오늘 0시로 되돌리기</button>
     <label class="inline"><input type="checkbox" id="loop"> 끝나면 처음부터 반복</label>
   </div>
@@ -185,7 +185,7 @@ function showRun() {
   const s = FM.settings();
   $('start').value = toLocal(FM.runStart(s)); $('speed').value = String(s.speed || 1); $('loop').checked = s.loop !== false;
 }
-$('now').onclick = () => { $('start').value = toLocal(Date.now()); };
+$('now').onclick = () => { $('start').value = toLocal(Date.now()); $('loop').checked = true; $('saveRun').onclick(); };   // 누르면 바로 저장하고 무한 반복
 $('midnight').onclick = () => { $('start').value = toLocal(FM.todayMidnight()); };
 $('saveRun').onclick = () => {
   const s = FM.settings(), v = $('start').value, ms = v ? new Date(v).getTime() : NaN;
