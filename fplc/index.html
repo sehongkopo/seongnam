@@ -160,7 +160,7 @@ dialog::backdrop{background:rgb(10 14 12 / .5)}
 /* 런 경과 띠 */
 .strip{margin-top:14px;padding:12px 16px}
 .strip .row{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:6px;gap:10px;flex-wrap:wrap}
-#tl{display:block;width:100%;height:178px}
+#tl{display:block;width:100%;height:178px;cursor:pointer;touch-action:none}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);align-items:center}
 .strip .legend{margin-top:8px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -357,7 +357,7 @@ footer a{color:inherit}
   </div>
 </section>
 <footer><span>과거 런 기록을 런 시작 시각부터 흐른 시간에 맞춰 실시간처럼 보여 줍니다. 아직 오지 않은 시간의 값과 피크, 경보는 보이지 않습니다.</span><a href="admin.html">관리자</a></footer>
-<div class="startbar"><button id="startRun" title="지금 시각을 런 시작으로 정하고, 기록이 끝나면 처음부터 계속 반복합니다">▶ 지금부터 시작 (반복)</button><button id="pauseRun" class="ghost" aria-pressed="false" title="재생을 멈추거나 멈춘 곳에서 이어서 재생합니다">❚❚ 일시정지</button><small id="startInfo" aria-live="polite"></small></div>
+<div class="startbar"><button id="startRun" title="지금 시각을 런 시작으로 정하고, 기록이 끝나면 처음부터 계속 반복합니다">▶ 지금부터 시작 (반복)</button><button id="pauseRun" class="ghost" aria-pressed="false" title="재생을 멈추거나 멈춘 곳에서 이어서 재생합니다 (스페이스바)">❚❚ 일시정지</button><small id="startInfo" aria-live="polite"></small></div>
 </div>
 
 <script src="common.js"></script>
@@ -667,6 +667,7 @@ function drawTimeline(i) {
   // 현재 위치
   const xn = X(now), yb = laneY + LANES.length * (laneH + laneG) - laneG;
   c.fillStyle = ink; c.globalAlpha = .6; c.fillRect(xn - .5, barY - 2, 1, yb - barY + 2); c.globalAlpha = 1;
+  { const ky = barY + barH / 2; c.beginPath(); c.arc(xn, ky, 7, 0, 7); c.fillStyle = css('--panel'); c.fill(); c.lineWidth = 2.5; c.strokeStyle = ink; c.stroke(); }
   // 시간 눈금
   c.fillStyle = css('--mute'); c.font = '11px "IBM Plex Mono", monospace'; c.textBaseline = 'bottom';
   const pm = P / 60, step = [1, 2, 5, 10, 15, 30, 60, 120].find(s => pm / s <= (W < 520 ? 6 : 12)) || 240;
@@ -911,6 +912,27 @@ const FREEZE = (q => q !== null && isFinite(+q) ? +q : null)(new URLSearchParams
 $('pauseRun').onclick = () => { const s = FP.settings(), now = Date.now();
   if (s.paused) { s.pausedMs = (s.pausedMs || 0) + (now - s.paused); delete s.paused; } else s.paused = now;
   FP.saveSettings(s); S = FP.settings(); restartClock(); };
+
+/* 경과 띠를 진행 막대로 쓴다: 누르거나 끌면 그 시각으로 옮긴다. 스페이스바는 일시정지와 계속. */
+function seekTo(t) {
+  if (!D || FREEZE !== null) return;
+  const s = FP.settings(), now = Date.now();
+  s.start = Math.round((s.paused || now) - (s.pausedMs || 0) - t * 1000 / (s.speed || 1));
+  FP.saveSettings(s); S = FP.settings();
+  prevLv = {}; unack = new Map(); acks = []; cur = -1;
+  restartClock();
+}
+{
+  const tl = $('tl'); let drag = false;
+  const tAt = e => { const r = tl.getBoundingClientRect(), pw = r.width - 46; return Math.min(D.period - 1e-6, Math.max(0, (e.clientX - r.left - 44) / pw * D.period)); };
+  tl.addEventListener('pointerdown', e => { if (!D || e.button > 0) return; drag = true; try { tl.setPointerCapture(e.pointerId); } catch {} seekTo(tAt(e)); });
+  tl.addEventListener('pointermove', e => { if (!D) return; tl.title = `${hms(tAt(e))} 지점으로 옮기기 (누르거나 끌기)`; if (drag) seekTo(tAt(e)); });
+  const end = () => { drag = false; };
+  tl.addEventListener('pointerup', end); tl.addEventListener('pointercancel', end);
+  const typing = t => t && t.closest && t.closest('input,textarea,select,[contenteditable],dialog');
+  addEventListener('keydown', e => { if (e.code !== 'Space' || typing(e.target) || e.ctrlKey || e.altKey || e.metaKey) return; e.preventDefault(); if (!e.repeat) $('pauseRun').click(); });
+  addEventListener('keyup', e => { if (e.code === 'Space' && !typing(e.target)) e.preventDefault(); });
+}
 function startInfo() { const b = $('pauseRun'); if (b) { b.setAttribute('aria-pressed', S.paused ? 'true' : 'false'); b.textContent = S.paused ? '▶ 계속' : '❚❚ 일시정지'; }
   const e = $('startInfo'); if (e) e.textContent = `런 시작 ${FP.fmtDate(FP.runStart(S))}, ${S.speed || 1}배속, ${S.loop !== false ? '끝나면 처음부터 반복' : '반복 안 함'}${S.paused ? `, ${FP.fmtDate(S.paused)}부터 일시정지 중` : ''}`; }
 $('startRun').onclick = () => { const s = FP.settings(); s.start = Date.now(); s.loop = true; delete s.paused; delete s.pausedMs; FP.saveSettings(s); S = FP.settings(); restartClock(); };
