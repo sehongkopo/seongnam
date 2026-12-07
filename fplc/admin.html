@@ -185,13 +185,13 @@ function showRun() {
   const s = FP.settings();
   $('start').value = toLocal(FP.runStart(s)); $('speed').value = String(s.speed || 1); $('loop').checked = s.loop !== false;
 }
-$('now').onclick = () => { $('start').value = toLocal(Date.now()); $('loop').checked = true; $('saveRun').onclick(); };   // 누르면 바로 저장하고 무한 반복
+$('now').onclick = () => { { const s = FP.settings(); delete s.paused; FP.saveSettings(s); } $('start').value = toLocal(Date.now()); $('loop').checked = true; $('saveRun').onclick(); };   // 누르면 바로 저장하고 무한 반복
 $('midnight').onclick = () => { $('start').value = toLocal(FP.todayMidnight()); };
 $('saveRun').onclick = () => {
   const s = FP.settings(), v = $('start').value, ms = v ? new Date(v).getTime() : NaN;
   if (isNaN(ms)) { $('runMsg').className = 'msg bad'; $('runMsg').textContent = '런 시작 시각을 입력하세요.'; return; }
   s.start = Math.abs(ms - FP.todayMidnight()) < 1000 ? undefined : ms;   // 오늘 0시는 날마다 따라가도록 비워 둔다
-  s.speed = +$('speed').value; s.loop = $('loop').checked;
+  s.speed = +$('speed').value; s.loop = $('loop').checked; delete s.pausedMs; if (s.paused) s.paused = Date.now();
   FP.saveSettings(s);
   $('runMsg').className = 'msg good'; $('runMsg').textContent = `저장했습니다. 런 시작 ${FP.fmtDate(FP.runStart(s))}, ${s.speed}배속${s.loop ? ', 반복' : ''}.`;
 };

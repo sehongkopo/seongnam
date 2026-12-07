@@ -264,6 +264,10 @@ const FP = (() => {
 
   /* 실시간 가정: 런 시작 시각부터 흐른 시간(× 배속)을 기록의 시간축에 맞춘다. */
   function liveClock(D, s = settings(), now = Date.now()) {
+    const L = liveClock0(D, s, (s.paused || now) - (s.pausedMs || 0));
+    L.paused = !!s.paused; return L;
+  }
+  function liveClock0(D, s, now) {
     const speed = s.speed || 1, loop = s.loop !== false, start = runStart(s);
     let el = (now - start) / 1000 * speed;
     if (el < 0) return { i: 0, el: 0, waiting: true, start, speed, loop, cycle: 0 };
